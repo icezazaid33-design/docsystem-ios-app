@@ -1,0 +1,40 @@
+name: Build unsigned IPA
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Unzip project
+        run: unzip -o DocSystemApp.zip
+
+      - name: Build with Xcode (no code signing)
+        run: |
+          xcodebuild -project DocSystemApp.xcodeproj \
+            -target DocSystem \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGN_IDENTITY="" \
+            CODE_SIGNING_REQUIRED=NO
+
+      - name: Package unsigned IPA
+        run: |
+          mkdir -p Payload
+          cp -r "build/Build/Products/Release-iphoneos/DocSystem.app" Payload/
+          zip -r DocSystem-unsigned.ipa Payload
+
+      - name: Upload IPA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: DocSystem-unsigned-ipa
+          path: DocSystem-unsigned.ipa
+          retention-days: 30
